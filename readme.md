@@ -1,3 +1,19 @@
+# gbpPrompt
+
+[Pure](https://github.com/sindresorhus/pure) with the look used by [gbpEnv](https://github.com/gbpoole/.gbpEnv). `pure.zsh` and `async.zsh` are Pure's, so Pure's fixes merge in from upstream; gbpPrompt's own code is all in `gbpPrompt.zsh`:
+
+- The preprompt's segments, in order: the path; user@host (over SSH, in a container, or as root); git (a branch icon and the branch, then the dirty marker and arrows); the pyenv version; the conda env; the run time.
+- The pyenv version, found the way pyenv finds it (`PYENV_VERSION`, the nearest `.python-version`, then the global `version` file) without running pyenv, coloured `pyenv:global` when it comes from the global file.
+- Its colours and Nerd Font icons and arrows, and `GBPPROMPT_PROMPT_PRESYMBOL`, shown before the prompt symbol.
+
+Everything below, Pure's options included (`PURE_*`, `zstyle :prompt:pure:...`), applies. gbpPrompt's colour names are `pyenv`, `pyenv:global` and `conda`; `prompt:preprompt` is the presymbol's.
+
+Load it as a plugin (`source gbpPrompt.plugin.zsh`, which also sets the prompt), or with `autoload -U promptinit; promptinit; prompt gbpPrompt`.
+
+Changes to Pure's files, kept until upstream has them:
+
+- `async.zsh`: jobs are sent without first checking the worker with `zpty -t`, which in Zsh 5.9 and earlier reads a character ahead and so loses a result that is waiting (`tests/async-pending-result.zsh`).
+
 # Pure
 
 > Pretty, minimal and fast ZSH prompt
