@@ -6,10 +6,7 @@ typeset -g ASYNC_INIT_DONE=0
 source ./async.zsh
 set -e
 
-# Sending a job while an earlier result is still unread must not lose that
-# result. In Zsh 5.9 and earlier, `zpty -t` reads a character ahead, so
-# checking the worker with it before writing turned the waiting result into
-# an empty read, which reported the worker as broken.
+# Sending a job while an earlier result is still unread must not lose that result. In Zsh 5.9 and earlier, `zpty -t` reads a character ahead, so checking the worker with it before writing turned the waiting result into an empty read, which reported the worker as broken.
 main() {
 	local -a results=()
 

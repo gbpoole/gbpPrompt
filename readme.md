@@ -13,9 +13,7 @@ Everything below, Pure's options included (`PURE_*`, `zstyle :prompt:pure:...`),
 
 Load it as a plugin (`source gbpPrompt.plugin.zsh`, which also sets the prompt), or with `autoload -U promptinit; promptinit; prompt gbpPrompt`.
 
-Changes to Pure's files, kept until upstream has them:
-
-- `async.zsh`: jobs are sent without first checking the worker with `zpty -t`, which in Zsh 5.9 and earlier reads a character ahead and so loses a result that is waiting (`tests/async-pending-result.zsh`; sindresorhus/pure#731).
+Pure's files carry no changes of gbpPrompt's: fixes go upstream, and arrive here by merging Pure (`async.zsh`'s fix for results lost in Zsh 5.9 and earlier came this way, in Pure 1.28.5; sindresorhus/pure#731).
 
 # Pure
 
