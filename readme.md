@@ -2,17 +2,20 @@
 
 [Pure](https://github.com/sindresorhus/pure) with the look used by [gbpEnv](https://github.com/gbpoole/.gbpEnv). `pure.zsh` and `async.zsh` are Pure's, so Pure's fixes merge in from upstream; gbpPrompt's own code is all in `gbpPrompt.zsh`:
 
-- The preprompt's segments, in order: the path; user@host (over SSH, in a container, or as root); git (a branch icon and the branch, then the dirty marker and arrows); the pyenv version; the conda env; the run time.
-- The pyenv version, found the way pyenv finds it (`PYENV_VERSION`, the nearest `.python-version`, then the global `version` file) without running pyenv, coloured `pyenv:global` when it comes from the global file.
-- Its colours and Nerd Font icons and arrows, and `GBPPROMPT_PROMPT_PRESYMBOL`, shown before the prompt symbol.
+- The preprompt's segments, in order: the path; user@host (over SSH, in a container, or as root); git (a branch icon and the branch, then the dirty marker and arrows); the Python env; the conda env; the run time.
+- The Python env: an active virtualenv that pyenv didn't make, by its name, or else the pyenv version, found the way pyenv finds it (`PYENV_VERSION`, the nearest `.python-version`, then the global `version` file) without running pyenv. The global version is dimmed (`pyenv:global`), so a project's env stands out.
+- The colours of the [Kanagawa](https://github.com/rebelot/kanagawa.nvim) theme (wave), as 24-bit colour, or the nearest 256-colour (`zsh/nearcolor`) where `COLORTERM` doesn't say the terminal has 24-bit colour.
+- Nerd Font icons for the branch and the Python env, and `GBPPROMPT_PROMPT_PRESYMBOL`, shown before the prompt symbol. The prompt symbol takes the `prompt:vicmd` colour in vi command mode.
+- An optional rule across the terminal above each prompt: `zstyle :prompt:gbpPrompt:rule show yes`.
+- It leaves the debug prompt (`PS4`) as it was; Pure sets its own.
 
-Everything below, Pure's options included (`PURE_*`, `zstyle :prompt:pure:...`), applies. gbpPrompt's colour names are `pyenv`, `pyenv:global` and `conda`; `prompt:preprompt` is the presymbol's.
+Everything below, Pure's options included (`PURE_*`, `zstyle :prompt:pure:...`), applies. gbpPrompt's colour names are `pyenv`, `pyenv:global`, `conda`, `prompt:vicmd` and `rule`; `prompt:preprompt` is the presymbol's. Colours may be hex (`zstyle :prompt:pure:path color '#7E9CD8'`).
 
 Load it as a plugin (`source gbpPrompt.plugin.zsh`, which also sets the prompt), or with `autoload -U promptinit; promptinit; prompt gbpPrompt`.
 
 Changes to Pure's files, kept until upstream has them:
 
-- `async.zsh`: jobs are sent without first checking the worker with `zpty -t`, which in Zsh 5.9 and earlier reads a character ahead and so loses a result that is waiting (`tests/async-pending-result.zsh`).
+- `async.zsh`: jobs are sent without first checking the worker with `zpty -t`, which in Zsh 5.9 and earlier reads a character ahead and so loses a result that is waiting (`tests/async-pending-result.zsh`; sindresorhus/pure#731).
 
 # Pure
 

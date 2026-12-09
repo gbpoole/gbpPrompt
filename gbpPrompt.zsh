@@ -24,16 +24,26 @@
 typeset -gA prompt_gbpPrompt_state
 prompt_gbpPrompt_state[dir]=${${(%):-%x}:A:h}
 
-# Set psvar[24] to the pyenv version, as 'pyenv version-name' names it, and
-# prompt_gbpPrompt_pyenv_color to the colour for where it came from: the
-# PYENV_VERSION variable or the nearest .python-version (pyenv), or the
-# global version file (pyenv:global).  Empty where pyenv isn't in use.
+# Set psvar[24] to the Python env: an active virtualenv that pyenv didn't
+# make, by its name, or else the pyenv version, as 'pyenv version-name' names
+# it.  Set prompt_gbpPrompt_pyenv_color to the colour for where it came from:
+# a virtualenv, the PYENV_VERSION variable or the nearest .python-version
+# (pyenv), or the global version file (pyenv:global).  Empty where neither
+# is in use.
 prompt_gbpPrompt_pyenv() {
 	setopt localoptions noshwordsplit
 	psvar[24]=
+	typeset -g prompt_gbpPrompt_pyenv_color=pyenv
+
+	# A virtualenv not made by pyenv (python -m venv, virtualenv), by name
+	if [[ -n $VIRTUAL_ENV && $VIRTUAL_ENV != ${PYENV_ROOT:-$HOME/.pyenv}/* ]]; then
+		psvar[24]=${VIRTUAL_ENV_PROMPT:-${VIRTUAL_ENV:t}}
+		# Python 3.11 and 3.12 venvs set it to '(name) '
+		[[ $psvar[24] == \(*\)\  ]] && psvar[24]=${psvar[24][2,-3]}
+		return
+	fi
 	(( $+functions[pyenv] || $+commands[pyenv] )) || return
 
-	typeset -g prompt_gbpPrompt_pyenv_color=pyenv
 	local version=$PYENV_VERSION file= dir line
 	local -a versions words
 	if [[ -z $version ]]; then
@@ -66,7 +76,18 @@ prompt_gbpPrompt_pyenv() {
 	[[ -n $psvar[24] ]] || psvar[24]=system
 }
 
+# Set psvar[26] while in vi command mode (Pure itself changes the symbol)
+prompt_gbpPrompt_keymap_widget() {
+	case $WIDGET:$KEYMAP in
+		*keymap-select:(vicmd|visual)) psvar[26]=1 ;;
+		*) psvar[26]= ;;
+	esac
+	prompt_pure_reset_prompt
+}
+
 prompt_gbpPrompt_precmd() {
+	psvar[27]=
+	zstyle -t :prompt:gbpPrompt:rule show && psvar[27]=1
 	prompt_gbpPrompt_pyenv
 	psvar[25]=${CONDA_DEFAULT_ENV//[$'\t\r\n']}
 }
@@ -75,31 +96,51 @@ prompt_gbpPrompt_setup() {
 	# Pure's files, async included, are autoloaded from here
 	local dir=$prompt_gbpPrompt_state[dir]
 	(( $fpath[(Ie)$dir] )) || fpath+=($dir)
+	# Pure's setup, keeping the debug prompt (PS4) as it was
+	local ps4=$PS4
 	source $dir/pure.zsh "$@" || return
+	PS4=$ps4
 
+	# The colours of the Kanagawa theme (wave); where the terminal has no
+	# 24-bit colour, zsh/nearcolor picks the nearest of its 256
+	[[ $COLORTERM == (truecolor|24bit) ]] || zmodload zsh/nearcolor 2>/dev/null
 	typeset -gA prompt_pure_colors_default prompt_pure_colors
 	prompt_pure_colors_default+=(
-		conda                35
-		execution_time       red
-		git:arrow            226
-		git:branch           208
-		git:branch:cached    172
-		git:dirty            226
-		host                 75
-		path                 218
-		prompt:preprompt     218
-		prompt:success       green
-		pyenv                47
-		pyenv:global         red
-		user                 81
-		user:root            198
+		conda                '#7AA89F'
+		custom:prefix        '#727169'
+		custom:suffix        '#727169'
+		execution_time       '#FFA066'
+		git:action           '#FF9E3B'
+		git:arrow            '#E6C384'
+		git:branch           '#957FB8'
+		git:branch:cached    '#727169'
+		git:dirty            '#E6C384'
+		git:stash            '#7FB4CA'
+		host                 '#938AA9'
+		node_version         '#98BB6C'
+		path                 '#7E9CD8'
+		prompt:continuation  '#727169'
+		prompt:error         '#E82424'
+		prompt:preprompt     '#54546D'
+		prompt:success       '#98BB6C'
+		prompt:vicmd         '#957FB8'
+		pyenv                '#98BB6C'
+		pyenv:global         '#727169'
+		rule                 '#54546D'
+		suspended_jobs       '#E82424'
+		user                 '#9CABCA'
+		user:root            '#E82424'
+		virtualenv           '#727169'
 	)
 	prompt_pure_colors=("${(@kv)prompt_pure_colors_default}")
 	prompt_pure_set_path_separator
 
-	# Nerd Font arrows
-	typeset -g PURE_GIT_DOWN_ARROW=${PURE_GIT_DOWN_ARROW-$'ﰬ'}
-	typeset -g PURE_GIT_UP_ARROW=${PURE_GIT_UP_ARROW-$'ﰵ'}
+	# Vi command mode (psvar[26]) colours the prompt symbol
+	zle -N prompt_gbpPrompt_keymap_widget
+	if (( $+functions[add-zle-hook-widget] )); then
+		add-zle-hook-widget zle-keymap-select prompt_gbpPrompt_keymap_widget
+		add-zle-hook-widget zle-line-finish prompt_gbpPrompt_keymap_widget
+	fi
 
 	# The pyenv version and conda env (psvar[24] and [25]), set before
 	# Pure's precmd draws the preprompt
@@ -114,7 +155,9 @@ prompt_gbpPrompt_setup() {
 	if (( prompt_pure_state[show_host] )); then
 		hostname_part='%F{$prompt_pure_colors[host]}@%m%f'
 	fi
-	PROMPT='%(22V.%F{$prompt_pure_colors[custom:prefix]}%22v%f .)'
+	# A rule across the terminal above the rest, if asked for (psvar[27])
+	PROMPT='%(27V.%F{$prompt_pure_colors[rule]}${(l:COLUMNS-1::─:):-}%f${prompt_newline}.)'
+	PROMPT+='%(22V.%F{$prompt_pure_colors[custom:prefix]}%22v%f .)'
 	PROMPT+='%(12V.%F{$prompt_pure_colors[suspended_jobs]}%12v%f .)'
 	PROMPT+='${${prompt_pure_path_separator_dimmed:+$(prompt_pure_render_dimmed_path)}:-${prompt_pure_path_segment}}'
 	PROMPT+='%(13V. %F{$prompt_pure_colors['"${prompt_pure_state[user_color]:-user}"']}%n%f'"${hostname_part}"'.)'
@@ -128,10 +171,10 @@ prompt_gbpPrompt_setup() {
 	PROMPT+='%(23V. %F{$prompt_pure_colors[custom:suffix]}%23v%f.)'
 	PROMPT+='${prompt_newline}'
 
-	# The prompt line: the presymbol, then the prompt symbol, red after a
-	# failed command
+	# The prompt line: the presymbol, then the prompt symbol, coloured for
+	# vi command mode, else red after a failed command
 	local prompt_indicator='%F{$prompt_pure_colors[prompt:preprompt]}${GBPPROMPT_PROMPT_PRESYMBOL//\%/%%}%f'
-	prompt_indicator+='%(?.%F{$prompt_pure_colors[prompt:success]}.%F{$prompt_pure_colors[prompt:error]})${prompt_pure_state[prompt]}%f '
+	prompt_indicator+='%(26V.%F{$prompt_pure_colors[prompt:vicmd]}.%(?.%F{$prompt_pure_colors[prompt:success]}.%F{$prompt_pure_colors[prompt:error]}))${prompt_pure_state[prompt]}%f '
 	PROMPT+=$prompt_indicator
 	PROMPT2='%F{$prompt_pure_colors[prompt:continuation]}... %(1_.%_ .%_)%f'$prompt_indicator
 }
